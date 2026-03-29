@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CB Link Commissions</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060d1a;
+  --surface:#0b1628;
+  --card:#0f1e35;
+  --card2:#132240;
+  --border:#1e3352;
+  --border2:#254166;
+  --accent:#4d9fff;
+  --accent2:#2d7edf;
+  --accent-dim:rgba(77,159,255,.12);
+  --accent-glow:rgba(77,159,255,.25);
+  --accent-hover:#6eb0ff;
+  --green:#34d399;
+  --green-dim:rgba(52,211,153,.1);
+  --red:#f87171;
+  --red-dim:rgba(248,113,113,.1);
+  --amber:#fbbf24;
+  --amber-dim:rgba(251,191,36,.1);
+  --tx1:#e8f0fe;
+  --tx2:#7a99c2;
+  --tx3:#3d5a80;
+  --shadow:0 24px 64px rgba(0,0,0,.8);
+}
+html,body{min-height:100vh;background:var(--bg);color:var(--tx1);font-family:'Sora',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px}
+input,select,textarea,button{font-family:inherit;transition:all .15s}
+input,select,textarea{background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--tx1);outline:none;padding:9px 12px;font-size:13px;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-dim)}
+input::placeholder,textarea::placeholder{color:var(--tx3)}
+select option{background:var(--card)}
+button{cursor:pointer;border:none;font-family:inherit}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:500;border:1px solid var(--border);white-space:nowrap}
+.btn-accent{background:var(--accent);color:#fff;border:none;font-weight:700}
+.btn-accent:hover{background:var(--accent-hover);box-shadow:0 0 16px var(--accent-glow)}
+.btn-ghost{background:var(--card);color:var(--tx2)}
+.btn-ghost:hover{background:var(--card2);color:var(--tx1);border-color:var(--border2)}
+.btn-danger{background:var(--red-dim);color:var(--red);border:1px solid rgba(248,113,113,.25)}
+.btn-danger:hover{background:rgba(248,113,113,.22)}
+.btn-bulk{background:rgba(77,159,255,.14);color:var(--accent);border:1px solid rgba(77,159,255,.3);font-weight:600}
+.btn-bulk:hover{background:rgba(77,159,255,.24)}
+.icon-btn{width:30px;height:30px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.icon-btn.edit{background:var(--surface);border:1px solid var(--border);color:var(--tx2)}
+.icon-btn.edit:hover{color:var(--accent);border-color:var(--accent);background:var(--accent-dim)}
+.icon-btn.del{background:var(--red-dim);border:1px solid rgba(248,113,113,.2);color:var(--red)}
+.icon-btn.del:hover{background:rgba(248,113,113,.22)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{padding:11px 14px;text-align:left;font-size:10.5px;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.07em;background:var(--surface);position:sticky;top:52px;z-index:2;border-bottom:1px solid var(--border)}
+tbody tr{transition:background .1s}
+tbody tr:hover{background:rgba(77,159,255,.04)}
+tbody tr.selected{background:rgba(77,159,255,.09)!important}
+tbody tr.selected:hover{background:rgba(77,159,255,.13)!important}
+tbody td{padding:11px 14px;border-bottom:1px solid var(--border)}
+tbody tr:last-child td{border-bottom:none}
+input[type=checkbox]{width:15px;height:15px;min-width:15px;accent-color:var(--accent);cursor:pointer}
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;font-family:'DM Mono',monospace;border:1px solid transparent;letter-spacing:.02em}
+.badge-green{background:var(--green-dim);color:var(--green);border-color:rgba(52,211,153,.25)}
+.badge-amber{background:var(--amber-dim);color:var(--amber);border-color:rgba(251,191,36,.25)}
+.badge-blue{background:var(--accent-dim);color:var(--accent);border-color:rgba(77,159,255,.25)}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+#toast-container{position:fixed;top:64px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:12px 18px;font-size:13px;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow);animation:slideIn .25s ease;border-left:3px solid var(--green)}
+.toast.err{border-left-color:var(--red)}
+.toast.info{border-left-color:var(--accent)}
+@keyframes slideIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}60%{transform:translateX(8px)}}
+.fade-up{animation:fadeUp .3s ease both}
+.shake{animation:shake .4s ease}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:12px;transition:border-color .2s,box-shadow .2s}
+.stat-card:hover{border-color:var(--border2);box-shadow:0 4px 24px rgba(0,0,0,.4)}
+.stat-icon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;background:var(--accent-dim);border:1px solid rgba(77,159,255,.18)}
+.avatar{width:30px;height:30px;border-radius:8px;background:var(--accent-dim);border:1px solid rgba(77,159,255,.2);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--accent);flex-shrink:0;text-transform:uppercase}
+.sort-btn{background:none;border:none;display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.07em;cursor:pointer;padding:0;font-family:inherit}
+.sort-btn.active{color:var(--accent)}
+.sort-btn:hover{color:var(--tx2)}
+.filter-panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+label.fld{font-size:10.5px;color:var(--tx3);font-weight:600;text-transform:uppercase;letter-spacing:.07em;display:block;margin-bottom:5px}
+.pager{display:flex;align-items:center;gap:4px}
+.pager button{width:30px;height:30px;border-radius:7px;font-size:13px;background:var(--surface);border:1px solid var(--border);color:var(--tx2)}
+.pager button.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;box-shadow:0 0 12px var(--accent-glow)}
+.pager button:hover:not(.active):not(:disabled){background:var(--card2);color:var(--tx1);border-color:var(--border2)}
+.pager button:disabled{opacity:.3;cursor:not-allowed}
+.view{display:none}.view.active{display:block}
+.wrap{max-width:1340px;margin:0 auto;padding:0 22px 52px}
+.search-wrap{position:relative;flex:1;min-width:220px}
+.search-wrap i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--tx3);font-size:14px;pointer-events:none}
+.search-wrap input{padding-left:36px}
+.login-wrap{min-height:calc(100vh - 52px);display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 0%,rgba(77,159,255,.07),transparent 55%)}
+.login-card{width:100%;max-width:380px;padding:32px;background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow)}
+.bulk-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:linear-gradient(90deg,rgba(77,159,255,.09),rgba(77,159,255,.04));border:1px solid rgba(77,159,255,.28);border-radius:10px;padding:10px 16px;animation:fadeUp .2s ease}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+textarea{resize:vertical;min-height:64px}
+.scroll-table{overflow-x:auto}
+/* Top nav bar */
+.topbar{background:linear-gradient(90deg,#07111f,#0d1c33);border-bottom:1px solid var(--border);padding:0 22px;display:flex;align-items:center;justify-content:space-between;height:52px;position:sticky;top:0;z-index:100}
+.topbar-brand{display:flex;align-items:center;gap:10px}
+.topbar-mark{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;box-shadow:0 0 14px var(--accent-glow);flex-shrink:0}
+.topbar-title{font-size:15px;font-weight:700;color:var(--tx1);letter-spacing:-.2px}
+.topbar-sep{font-size:11px;color:var(--tx3);margin-left:10px;padding-left:10px;border-left:1px solid var(--border)}
+.topbar-nav{display:flex;align-items:center;gap:8px}
+</style>
+</head>
+<body>
+
+<!-- STICKY TOP BAR -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <div class="topbar-mark">C</div>
+    <span class="topbar-title">CB Link Commissions</span>
+    <span class="topbar-sep" id="topbar-sub">Egypt Real Estate</span>
+  </div>
+  <div class="topbar-nav" id="topbar-nav">
+    <button class="btn btn-ghost" style="font-size:12px;padding:6px 12px" onclick="showView('login')" id="btn-admin-link">🔐 Admin</button>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<!-- ══ PUBLIC VIEW ══ -->
+<div id="view-public" class="view active">
+  <div class="wrap">
+    <div class="stats-grid" style="margin-top:22px" id="stats-row"></div>
+
+    <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
+      <div class="search-wrap">
+        <i>🔍</i>
+        <input type="text" id="search" placeholder="Search developer, project, terms…" oninput="applyFilters()">
+      </div>
+      <button class="btn btn-ghost" id="filter-toggle" onclick="toggleFilters()">
+        ⚙ Filters
+        <span id="filter-count-badge" style="display:none;background:var(--accent);color:#fff;border-radius:99px;font-size:11px;padding:1px 7px;font-weight:700;margin-left:2px"></span>
+      </button>
+    </div>
+
+    <div id="filter-panel" class="filter-panel" style="display:none;margin-top:10px">
+      <div><label class="fld">Developer</label>
+        <select id="f-dev" onchange="applyFilters()"><option value="">All Developers</option></select></div>
+      <div><label class="fld">Project</label>
+        <select id="f-proj" onchange="applyFilters()"><option value="">All Projects</option></select></div>
+      <div><label class="fld">Collection Duration</label>
+        <select id="f-dur" onchange="applyFilters()"><option value="">All Durations</option></select></div>
+      <div><label class="fld">Min Commission %</label>
+        <input type="number" id="f-comm" min="0" max="20" step="0.25" placeholder="e.g. 3.5" oninput="applyFilters()"></div>
+      <div style="display:flex;align-items:flex-end">
+        <button class="btn btn-danger" style="width:100%;justify-content:center" onclick="clearFilters()">✕ Clear All</button>
+      </div>
+    </div>
+
+    <div id="pub-bulk-bar" class="bulk-bar" style="display:none;margin-top:12px">
+      <span style="font-size:13px;font-weight:600;color:var(--accent)" id="pub-sel-count"></span>
+      <button class="btn btn-ghost" style="margin-left:auto" onclick="clearSelection()">✕ Clear Selection</button>
+    </div>
+
+    <div class="panel" style="margin-top:12px">
+      <div class="scroll-table">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:38px"><input type="checkbox" id="select-all-pub" title="Select all on this page" onchange="toggleSelectAll('pub')"></th>
+              <th><button class="sort-btn" onclick="setSort('developer')">Developer <span id="si-developer">↕</span></button></th>
+              <th><button class="sort-btn" onclick="setSort('project')">Project <span id="si-project">↕</span></button></th>
+              <th><button class="sort-btn" onclick="setSort('commission')">Commission <span id="si-commission">↓</span></button></th>
+              <th style="color:var(--tx3);font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.07em">Terms</th>
+              <th><button class="sort-btn" onclick="setSort('collectionDuration')">Duration <span id="si-collectionDuration">↕</span></button></th>
+            </tr>
+          </thead>
+          <tbody id="pub-tbody"></tbody>
+        </table>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-top:1px solid var(--border);flex-wrap:wrap;gap:10px;background:var(--surface)">
+        <div style="display:flex;align-items:center;gap:10px;font-size:12px;color:var(--tx2)">
+          <span>Rows:</span>
+          <select id="page-size" onchange="changePageSize()" style="width:auto;padding:4px 8px;font-size:12px">
+            <option>10</option><option selected>20</option><option>50</option><option>100</option>
+          </select>
+          <span id="pagination-info" style="color:var(--tx3)"></span>
+        </div>
+        <div class="pager" id="pager"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ LOGIN VIEW ══ -->
+<div id="view-login" class="view">
+  <div class="login-wrap">
+    <div class="login-card fade-up" id="login-card">
+      <div style="text-align:center;margin-bottom:28px">
+        <div style="width:54px;height:54px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto 14px;box-shadow:0 0 24px var(--accent-glow)">🔐</div>
+        <div style="font-size:19px;font-weight:700;color:var(--tx1)">Admin Access</div>
+        <div style="font-size:12px;color:var(--tx3);margin-top:5px">CB Link Commissions</div>
+      </div>
+      <div id="login-error" style="display:none;background:var(--red-dim);border:1px solid rgba(248,113,113,.25);border-radius:8px;padding:10px 14px;font-size:13px;color:var(--red);margin-bottom:14px;align-items:center;gap:8px">✕ Incorrect password</div>
+      <label class="fld">Password</label>
+      <div style="position:relative">
+        <input type="password" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()" autofocus>
+        <button onclick="togglePassVis('login-pass',this)" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--tx3);font-size:14px;cursor:pointer">👁</button>
+      </div>
+      <button class="btn btn-accent" onclick="doLogin()" style="width:100%;justify-content:center;margin-top:14px;font-size:14px;padding:12px">Sign In →</button>
+      <button onclick="showView('public')" style="display:block;width:100%;text-align:center;margin-top:8px;background:none;border:none;color:var(--tx3);font-size:13px;padding:8px;cursor:pointer">← Back to Public View</button>
+      <div style="text-align:center;font-size:11px;color:var(--tx3);margin-top:16px;font-family:'DM Mono',monospace">Default: <span style="color:var(--accent)">admin123</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ADMIN VIEW ══ -->
+<div id="view-admin" class="view">
+  <div class="wrap">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 0 16px;border-bottom:1px solid var(--border);gap:12px;flex-wrap:wrap">
+      <div>
+        <div style="font-size:15px;font-weight:600;color:var(--tx1)">Manage Records</div>
+        <div id="admin-subtitle" style="font-size:12px;color:var(--tx3);margin-top:2px"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-ghost" onclick="togglePassPanel()">🔑 Password</button>
+        <button class="btn btn-ghost" onclick="triggerUpload()">📤 Import Excel</button>
+        <input type="file" id="xlsx-input" accept=".xlsx,.xls" style="display:none" onchange="importExcel(this)">
+        <button class="btn btn-accent" onclick="openForm('new')">+ Add Record</button>
+        <button class="btn btn-ghost" onclick="logout()">← Logout</button>
+      </div>
+    </div>
+
+    <div id="pass-panel" style="display:none;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:14px;gap:10px;flex-wrap:wrap;align-items:flex-end">
+      <div style="flex:1;min-width:200px">
+        <label class="fld">New Password (6+ chars)</label>
+        <input type="password" id="new-pass" placeholder="New password" onkeydown="if(event.key==='Enter')savePass()">
+      </div>
+      <button class="btn btn-accent" onclick="savePass()">Save</button>
+      <button class="btn btn-ghost" onclick="togglePassPanel()">Cancel</button>
+    </div>
+
+    <div id="admin-form" style="display:none;background:var(--card);border:1px solid rgba(77,159,255,.3);border-radius:14px;padding:20px;margin-top:14px">
+      <div style="font-size:14px;font-weight:600;color:var(--accent);margin-bottom:16px" id="form-title">✚ New Record</div>
+      <input type="hidden" id="form-id">
+      <div class="form-grid">
+        <div><label class="fld">Developer *</label><input id="f-developer" placeholder="e.g. Emaar Misr"></div>
+        <div><label class="fld">Project *</label><input id="f-project" placeholder="e.g. Marassi"></div>
+        <div><label class="fld">Commission (%)</label><input id="f-commission" type="number" step="0.01" min="0" max="100" placeholder="e.g. 4.5"></div>
+        <div><label class="fld">Collection Duration</label><input id="f-duration" placeholder="e.g. 6 months"></div>
+        <div style="grid-column:1/-1"><label class="fld">Terms</label><textarea id="f-terms" placeholder="Payment terms and conditions…"></textarea></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:16px">
+        <button class="btn btn-accent" onclick="saveForm()">✓ Save Record</button>
+        <button class="btn btn-ghost" onclick="closeForm()">✕ Cancel</button>
+      </div>
+    </div>
+
+    <!-- Admin bulk bar -->
+    <div id="adm-bulk-bar" class="bulk-bar" style="display:none;margin-top:14px">
+      <span style="font-size:13px;font-weight:600;color:var(--accent)" id="adm-sel-count"></span>
+      <button class="btn btn-bulk" onclick="exportSelectedCSV()">⬇ Export Selected</button>
+      <button class="btn btn-danger" onclick="bulkDelete()">🗑 Delete Selected</button>
+      <button class="btn btn-ghost" style="margin-left:auto" onclick="clearSelection()">✕ Clear</button>
+    </div>
+
+    <div class="panel" style="margin-top:12px">
+      <div class="scroll-table">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:38px"><input type="checkbox" id="select-all-adm" title="Select all" onchange="toggleSelectAll('adm')"></th>
+              <th>Developer</th>
+              <th>Project</th>
+              <th>Commission</th>
+              <th>Terms</th>
+              <th>Duration</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="admin-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────
+const SK='re_cblink_v1';
+const SAMPLE=[
+  {id:uid(),developer:"Emaar Misr",project:"Marassi",commission:5,terms:"50% on contract, 50% on delivery",collectionDuration:"6 months"},
+  {id:uid(),developer:"Emaar Misr",project:"Uptown Cairo",commission:4.5,terms:"40% contract, 60% handover",collectionDuration:"12 months"},
+  {id:uid(),developer:"SODIC",project:"East",commission:4,terms:"Full commission on unit delivery",collectionDuration:"3 months"},
+  {id:uid(),developer:"SODIC",project:"Villette",commission:3.5,terms:"60% upfront, 40% post-sale",collectionDuration:"9 months"},
+  {id:uid(),developer:"Palm Hills",project:"Palm Hills October",commission:3,terms:"Paid quarterly over collection period",collectionDuration:"12 months"},
+  {id:uid(),developer:"Palm Hills",project:"Hacienda Bay",commission:5.5,terms:"Full on contract signing",collectionDuration:"1 month"},
+  {id:uid(),developer:"Ora Developers",project:"Zed East",commission:4,terms:"50% contract, 50% 3 months later",collectionDuration:"3 months"},
+  {id:uid(),developer:"Mountain View",project:"iCity",commission:3.5,terms:"Per installment plan milestones",collectionDuration:"18 months"},
+  {id:uid(),developer:"Mountain View",project:"Hyde Park",commission:4,terms:"60% upfront, 40% on delivery",collectionDuration:"6 months"},
+  {id:uid(),developer:"Tatweer Misr",project:"Fouka Bay",commission:6,terms:"100% on contract",collectionDuration:"1 month"},
+  {id:uid(),developer:"Tatweer Misr",project:"IL Monte Galala",commission:5.5,terms:"Paid in 3 tranches",collectionDuration:"9 months"},
+  {id:uid(),developer:"Hassan Allam",project:"Mountain Park",commission:3,terms:"Tied to client payment schedule",collectionDuration:"24 months"},
+  {id:uid(),developer:"Dorra Group",project:"Bloomfields",commission:4.5,terms:"50% contract, 50% on structure",collectionDuration:"12 months"},
+  {id:uid(),developer:"City Edge",project:"North Edge",commission:3.5,terms:"Full commission post-handover",collectionDuration:"6 months"},
+  {id:uid(),developer:"Inertia Egypt",project:"Jefaira",commission:5,terms:"Paid on contract + 30 days",collectionDuration:"1 month"},
+  {id:uid(),developer:"Al Ahly Sabbour",project:"Amwaj",commission:4,terms:"Installment-linked payment",collectionDuration:"9 months"},
+  {id:uid(),developer:"Memaar Al Morshedy",project:"Degla Palms",commission:3.5,terms:"50% upfront, 50% after 6 months",collectionDuration:"6 months"},
+  {id:uid(),developer:"Hyde Park",project:"Town Gate",commission:4.5,terms:"On contract execution",collectionDuration:"2 months"},
+  {id:uid(),developer:"Coldwell Banker",project:"Mivida",commission:3.25,terms:"Staged payments over 12 months",collectionDuration:"12 months"},
+  {id:uid(),developer:"Orascom",project:"O West",commission:4.75,terms:"On signature + 90 days",collectionDuration:"3 months"},
+];
+
+let state=load();
+let sortCol='commission',sortDir='desc';
+let page=1,pageSize=20,filtered=[],selectedIds=new Set();
+
+function uid(){return Math.random().toString(36).slice(2)+Date.now().toString(36)}
+function load(){try{const r=JSON.parse(localStorage.getItem(SK)||'null');if(r&&r.records)return r;}catch{}return{records:[...SAMPLE],adminPass:'admin123'}}
+function persist(){localStorage.setItem(SK,JSON.stringify(state))}
+
+// ── Views ──────────────────────────────────────────────────────
+let cv='public';
+function showView(v){
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  cv=v;
+  const ba=document.getElementById('btn-admin-link');
+  ba.style.display=(v==='admin'||v==='login')?'none':'';
+  if(v==='public'){clearSelection();renderPublic();}
+  if(v==='admin'){clearSelection();renderAdmin();}
+}
+
+// ── Toast ──────────────────────────────────────────────────────
+function toast(msg,type='success'){
+  const el=document.createElement('div');
+  el.className='toast'+(type==='error'?' err':type==='info'?' info':'');
+  const col=type==='error'?'var(--red)':type==='info'?'var(--accent)':'var(--green)';
+  const ic=type==='error'?'✕':type==='info'?'ℹ':'✓';
+  el.innerHTML=`<span style="color:${col};font-weight:700">${ic}</span> ${msg}`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(()=>el.remove(),2800);
+}
+
+// ── Public render ──────────────────────────────────────────────
+function renderPublic(){
+  const devs=[...new Set(state.records.map(r=>r.developer))].sort();
+  const projs=[...new Set(state.records.map(r=>r.project))].sort();
+  const durs=[...new Set(state.records.map(r=>r.collectionDuration))].sort();
+  const fd=document.getElementById('f-dev'),fp=document.getElementById('f-proj'),fu=document.getElementById('f-dur');
+  const [pv,pp,pd]=[fd.value,fp.value,fu.value];
+  fd.innerHTML='<option value="">All Developers</option>'+devs.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
+  fp.innerHTML='<option value="">All Projects</option>'+projs.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('');
+  fu.innerHTML='<option value="">All Durations</option>'+durs.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
+  fd.value=pv;fp.value=pp;fu.value=pd;
+  document.getElementById('topbar-sub').textContent=`${state.records.length} records`;
+  updateSortIcons();applyFilters();
+}
+
+function applyFilters(){
+  const q=document.getElementById('search').value.trim().toLowerCase();
+  const dev=document.getElementById('f-dev').value;
+  const proj=document.getElementById('f-proj').value;
+  const dur=document.getElementById('f-dur').value;
+  const mc=document.getElementById('f-comm').value;
+  const minC=parseFloat(mc);
+  filtered=state.records.filter(r=>{
+    if(q&&!['developer','project','terms','collectionDuration'].some(k=>(r[k]||'').toLowerCase().includes(q)))return false;
+    if(dev&&r.developer!==dev)return false;
+    if(proj&&r.project!==proj)return false;
+    if(dur&&r.collectionDuration!==dur)return false;
+    if(mc!==''&&!isNaN(minC)&&r.commission<minC)return false;
+    return true;
+  });
+  filtered.sort((a,b)=>{
+    const av=a[sortCol],bv=b[sortCol];
+    const c=typeof av==='number'?av-bv:String(av).localeCompare(String(bv));
+    return sortDir==='desc'?-c:c;
+  });
+  const active=[dev,proj,dur,(mc!==''&&!isNaN(parseFloat(mc)))?'x':''].filter(Boolean).length;
+  const badge=document.getElementById('filter-count-badge');
+  badge.style.display=active>0?'inline':'none';
+  badge.textContent=active;
+  page=1;renderStats();renderTable();
+}
+
+function renderStats(){
+  const t=state.records;
+  const avg=t.length?t.reduce((s,r)=>s+r.commission,0)/t.length:0;
+  const top=t.length?Math.max(...t.map(r=>r.commission)):0;
+  const devs=new Set(t.map(r=>r.developer)).size;
+  const projs=new Set(t.map(r=>r.project)).size;
+  document.getElementById('stats-row').innerHTML=[
+    {icon:'🏗️',label:'Developers',val:devs},
+    {icon:'📋',label:'Projects',val:projs},
+    {icon:'📊',label:'Avg Commission',val:fmtPct(avg)},
+    {icon:'🏆',label:'Top Commission',val:fmtPct(top)},
+    {icon:'🔍',label:'Filtered Results',val:filtered.length},
+  ].map(({icon,label,val})=>`
+    <div class="stat-card fade-up">
+      <div class="stat-icon">${icon}</div>
+      <div>
+        <div style="font-size:17px;font-weight:700;font-family:'DM Mono',monospace;color:var(--tx1)">${val}</div>
+        <div style="font-size:11px;color:var(--tx3);margin-top:2px">${label}</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderTable(){
+  const totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));
+  if(page>totalPages)page=totalPages;
+  const slice=filtered.slice((page-1)*pageSize,page*pageSize);
+  document.getElementById('pagination-info').textContent=
+    filtered.length===0?'0 records':`${(page-1)*pageSize+1}–${Math.min(page*pageSize,filtered.length)} of ${filtered.length}`;
+
+  const allSel=slice.length>0&&slice.every(r=>selectedIds.has(r.id));
+  const sa=document.getElementById('select-all-pub');
+  sa.checked=allSel;
+  sa.indeterminate=!allSel&&slice.some(r=>selectedIds.has(r.id));
+
+  document.getElementById('pub-tbody').innerHTML=slice.length===0
+    ?`<tr><td colspan="6" style="text-align:center;padding:60px 0;color:var(--tx3)">No records match your search</td></tr>`
+    :slice.map(r=>`
+    <tr class="${selectedIds.has(r.id)?'selected':''}">
+      <td><input type="checkbox" ${selectedIds.has(r.id)?'checked':''} onchange="toggleRow('${r.id}',this)"></td>
+      <td><div style="display:flex;align-items:center;gap:10px">
+        <div class="avatar">${(r.developer||'?')[0]}</div>
+        <span style="font-weight:500">${esc(r.developer)}</span>
+      </div></td>
+      <td style="color:var(--tx2)">${esc(r.project)}</td>
+      <td>${mkBadge(r.commission)}</td>
+      <td style="color:var(--tx2);max-width:280px"><span style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(r.terms)}</span></td>
+      <td style="color:var(--tx2)"><span style="opacity:.5;margin-right:4px">⏱</span>${esc(r.collectionDuration)}</td>
+    </tr>`).join('');
+
+  // Pager
+  let h=`<button onclick="goPage(${page-1})" ${page===1?'disabled':''}>‹</button>`;
+  const start=Math.max(1,Math.min(page-2,totalPages-4));
+  for(let i=start;i<=Math.min(start+4,totalPages);i++)
+    h+=`<button onclick="goPage(${i})" class="${i===page?'active':''}">${i}</button>`;
+  h+=`<button onclick="goPage(${page+1})" ${page===totalPages?'disabled':''}>›</button>`;
+  document.getElementById('pager').innerHTML=h;
+  updateBulkBar();
+}
+
+function goPage(p){page=p;renderTable()}
+function changePageSize(){pageSize=parseInt(document.getElementById('page-size').value);page=1;renderTable()}
+function setSort(col){
+  if(sortCol===col)sortDir=sortDir==='desc'?'asc':'desc';
+  else{sortCol=col;sortDir='desc';}
+  updateSortIcons();applyFilters();
+}
+function updateSortIcons(){
+  ['developer','project','commission','collectionDuration'].forEach(c=>{
+    const el=document.getElementById('si-'+c);
+    if(el)el.textContent=sortCol===c?(sortDir==='desc'?'↓':'↑'):'↕';
+    el?.closest('.sort-btn')?.classList.toggle('active',sortCol===c);
+  });
+}
+function toggleFilters(){
+  const p=document.getElementById('filter-panel');
+  const open=p.style.display==='grid';
+  p.style.display=open?'none':'grid';
+  document.getElementById('filter-toggle').style.background=open?'var(--card)':'rgba(77,159,255,.14)';
+  document.getElementById('filter-toggle').style.color=open?'var(--tx2)':'var(--accent)';
+  document.getElementById('filter-toggle').style.borderColor=open?'var(--border)':'rgba(77,159,255,.3)';
+}
+function clearFilters(){['f-dev','f-proj','f-dur','f-comm'].forEach(id=>{document.getElementById(id).value='';});applyFilters();}
+
+// ── Bulk selection ──────────────────────────────────────────────
+function toggleRow(id,cb){
+  if(cb.checked)selectedIds.add(id);else selectedIds.delete(id);
+  // Update highlight
+  document.querySelectorAll('#pub-tbody tr,#admin-tbody tr').forEach(tr=>{
+    const c=tr.querySelector('input[type=checkbox]');
+    if(c){
+      const oc=c.getAttribute('onchange')||'';
+      if(oc.includes(`'${id}'`))tr.classList.toggle('selected',cb.checked);
+    }
+  });
+  updateBulkBar();
+}
+function toggleSelectAll(prefix){
+  const master=document.getElementById('select-all-'+prefix);
+  const adm=prefix==='adm';
+  const source=adm?state.records:filtered.slice((page-1)*pageSize,page*pageSize);
+  source.forEach(r=>{if(master.checked)selectedIds.add(r.id);else selectedIds.delete(r.id);});
+  adm?renderAdmin():renderTable();
+}
+function clearSelection(){selectedIds.clear();updateBulkBar();if(cv==='admin')renderAdmin();else renderTable();}
+function updateBulkBar(){
+  const n=selectedIds.size;
+  const label=`${n} row${n!==1?'s':''} selected`;
+  const pb=document.getElementById('pub-bulk-bar');
+  if(pb){pb.style.display=n>0&&cv==='public'?'flex':'none';document.getElementById('pub-sel-count').textContent=label;}
+  const ab=document.getElementById('adm-bulk-bar');
+  if(ab){ab.style.display=n>0&&cv==='admin'?'flex':'none';const sc=document.getElementById('adm-sel-count');if(sc)sc.textContent=label;}
+}
+
+// ── CSV ────────────────────────────────────────────────────────
+function buildCSV(rows){
+  const h=['Developer','Project','Commission (%)','Terms','Collection Duration'];
+  return[h,...rows.map(r=>[r.developer,r.project,fmtPct(r.commission),r.terms,r.collectionDuration])]
+    .map(r=>r.map(v=>`"${String(v||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+}
+function dlCSV(csv,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name;a.click();}
+function exportCSV(){dlCSV(buildCSV(filtered),'cblink-commissions.csv');toast('CSV exported');}
+function exportSelectedCSV(){
+  const rows=(cv==='admin'?state.records:filtered).filter(r=>selectedIds.has(r.id));
+  if(!rows.length){toast('No rows selected','error');return;}
+  dlCSV(buildCSV(rows),`cblink-selected-${rows.length}.csv`);
+  toast(`Exported ${rows.length} rows`);
+}
+
+// ── Login ──────────────────────────────────────────────────────
+function doLogin(){
+  const pass=document.getElementById('login-pass').value;
+  const err=document.getElementById('login-error');
+  const card=document.getElementById('login-card');
+  if(pass===state.adminPass){
+    err.style.display='none';
+    document.getElementById('login-pass').value='';
+    showView('admin');toast('Welcome back, Admin');
+  } else {
+    err.style.display='flex';
+    card.style.animation='none';void card.offsetWidth;card.style.animation='shake .4s ease';
+  }
+}
+function togglePassVis(id,btn){const i=document.getElementById(id);i.type=i.type==='password'?'text':'password';btn.textContent=i.type==='password'?'👁':'🙈';}
+
+// ── Admin ──────────────────────────────────────────────────────
+function logout(){showView('public');toast('Logged out','info');}
+function renderAdmin(){
+  document.getElementById('admin-subtitle').textContent=`${state.records.length} total records`;
+  const allSel=state.records.length>0&&state.records.every(r=>selectedIds.has(r.id));
+  const sa=document.getElementById('select-all-adm');
+  sa.checked=allSel;sa.indeterminate=!allSel&&state.records.some(r=>selectedIds.has(r.id));
+  document.getElementById('admin-tbody').innerHTML=state.records.length===0
+    ?`<tr><td colspan="7" style="text-align:center;padding:60px 0;color:var(--tx3)">No records. Add one or import an Excel file.</td></tr>`
+    :state.records.map(r=>`
+    <tr class="${selectedIds.has(r.id)?'selected':''}">
+      <td><input type="checkbox" ${selectedIds.has(r.id)?'checked':''} onchange="toggleRow('${r.id}',this)"></td>
+      <td><div style="display:flex;align-items:center;gap:8px">
+        <div class="avatar">${(r.developer||'?')[0]}</div>
+        <span style="font-weight:500">${esc(r.developer)}</span>
+      </div></td>
+      <td style="color:var(--tx2)">${esc(r.project)}</td>
+      <td>${mkBadge(r.commission)}</td>
+      <td style="color:var(--tx2);max-width:240px"><span style="display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden">${esc(r.terms)}</span></td>
+      <td style="color:var(--tx2)">${esc(r.collectionDuration)}</td>
+      <td><div style="display:flex;gap:6px">
+        <button class="icon-btn edit" onclick="openForm('edit','${r.id}')">✎</button>
+        <button class="icon-btn del" onclick="deleteRecord('${r.id}')">✕</button>
+      </div></td>
+    </tr>`).join('');
+  updateBulkBar();
+}
+function openForm(mode,id){
+  const f=document.getElementById('admin-form');
+  f.style.display='block';f.style.animation='none';void f.offsetWidth;f.style.animation='fadeUp .2s ease';
+  if(mode==='new'){
+    document.getElementById('form-title').textContent='✚ New Record';
+    document.getElementById('form-id').value='';
+    ['developer','project','commission','duration','terms'].forEach(x=>document.getElementById('f-'+x).value='');
+  } else {
+    const r=state.records.find(x=>x.id===id);if(!r)return;
+    document.getElementById('form-title').textContent='✎ Edit Record';
+    document.getElementById('form-id').value=r.id;
+    document.getElementById('f-developer').value=r.developer||'';
+    document.getElementById('f-project').value=r.project||'';
+    document.getElementById('f-commission').value=r.commission||'';
+    document.getElementById('f-duration').value=r.collectionDuration||'';
+    document.getElementById('f-terms').value=r.terms||'';
+  }
+  document.getElementById('f-developer').focus();
+}
+function closeForm(){document.getElementById('admin-form').style.display='none';}
+function saveForm(){
+  const developer=document.getElementById('f-developer').value.trim();
+  const project=document.getElementById('f-project').value.trim();
+  if(!developer||!project){toast('Developer and project required','error');return;}
+  const id=document.getElementById('form-id').value;
+  const record={id:id||uid(),developer,project,
+    commission:parseFloat(document.getElementById('f-commission').value)||0,
+    terms:document.getElementById('f-terms').value.trim(),
+    collectionDuration:document.getElementById('f-duration').value.trim()};
+  if(id){const idx=state.records.findIndex(r=>r.id===id);if(idx>=0)state.records[idx]=record;}
+  else state.records.unshift(record);
+  persist();closeForm();renderAdmin();toast(id?'Record updated':'Record added');
+}
+function deleteRecord(id){
+  if(!confirm('Delete this record?'))return;
+  state.records=state.records.filter(r=>r.id!==id);selectedIds.delete(id);
+  persist();renderAdmin();toast('Record deleted');
+}
+function bulkDelete(){
+  if(!selectedIds.size){toast('No rows selected','error');return;}
+  if(!confirm(`Delete ${selectedIds.size} selected record${selectedIds.size!==1?'s':''}?`))return;
+  const n=selectedIds.size;
+  state.records=state.records.filter(r=>!selectedIds.has(r.id));
+  selectedIds.clear();persist();renderAdmin();toast(`Deleted ${n} records`);
+}
+function togglePassPanel(){
+  const p=document.getElementById('pass-panel');
+  const show=p.style.display==='flex';
+  p.style.display=show?'none':'flex';
+  if(!show)document.getElementById('new-pass').focus();
+}
+function savePass(){
+  const np=document.getElementById('new-pass').value;
+  if(np.length<6){toast('Password must be 6+ characters','error');return;}
+  state.adminPass=np;persist();document.getElementById('new-pass').value='';
+  togglePassPanel();toast('Password updated');
+}
+function triggerUpload(){document.getElementById('xlsx-input').click();}
+function importExcel(input){
+  const file=input.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const wb=XLSX.read(e.target.result,{type:'array'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const raw=XLSX.utils.sheet_to_json(ws,{defval:''});
+      const get=(row,keys)=>{for(const k of Object.keys(row))if(keys.some(key=>k.toLowerCase().includes(key.toLowerCase())))return String(row[k]??'');return '';};
+      const imported=raw.map(row=>({
+        id:uid(),
+        developer:get(row,['developer','dev','مطور','شركة']),
+        project:get(row,['project','proj','مشروع']),
+        commission:parseFloat(get(row,['commission','comm','rate','عمولة']).replace(/[^0-9.]/g,''))||0,
+        terms:get(row,['terms','شروط','payment']),
+        collectionDuration:get(row,['collection','duration','مدة','months']),
+      }));
+      state.records=imported;persist();renderAdmin();toast(`Imported ${imported.length} records`);
+    }catch{toast('Failed to parse Excel file','error');}
+  };
+  reader.readAsArrayBuffer(file);input.value='';
+}
+
+// ── Helpers ─────────────────────────────────────────────────────
+function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML;}
+
+// Clean percentage: 5 → "5%", 4.5 → "4.5%", 3.25 → "3.25%", 4.75 → "4.75%"
+function fmtPct(v){
+  v=parseFloat(v)||0;
+  if(v===0)return '0%';
+  // Remove unnecessary trailing zeros
+  const s=parseFloat(v.toFixed(4)).toString();
+  return s+'%';
+}
+
+function mkBadge(v){
+  v=parseFloat(v)||0;
+  const cls=v>=5?'badge-green':v>=3.5?'badge-amber':'badge-blue';
+  return `<span class="badge ${cls}">${fmtPct(v)}</span>`;
+}
+
+// ── Init ─────────────────────────────────────────────────────────
+renderPublic();
+</script>
+</body>
+</html>
